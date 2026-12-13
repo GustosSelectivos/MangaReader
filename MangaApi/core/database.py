@@ -1,7 +1,7 @@
 """
 core/database.py
 ================
-Configura el engine async de SQLAlchemy 2.0 con asyncmy (MySQL).
+Configura el engine async de SQLAlchemy 2.0 con asyncpg (PostgreSQL).
 Expone:
   - engine          → AsyncEngine (para Alembic y lifespan)
   - AsyncSessionLocal → fábrica de sesiones
@@ -36,7 +36,7 @@ def _build_engine():
         kwargs["pool_size"] = 10
         kwargs["max_overflow"] = 20
         kwargs["pool_recycle"] = 3600  # Reciclar conexiones cada hora
-        kwargs["pool_pre_ping"] = False  # Desactivado localmente para evitar bug de aiomysql 0.2.0
+        kwargs["pool_pre_ping"] = True
 
     return create_async_engine(settings.database_url, **kwargs)
 

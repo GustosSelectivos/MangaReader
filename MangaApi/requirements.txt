@@ -3,9 +3,9 @@ fastapi==0.115.5
 uvicorn[standard]==0.32.1
 python-multipart==0.0.12       # Necesario para UploadFile / Form
 
-# ─── Base de Datos (MySQL async) ─────────────────────────────────────────────
+# ─── Base de Datos (PostgreSQL async) ────────────────────────────────────────
 sqlalchemy==2.0.36
-aiomysql==0.2.0                # Driver MySQL async pure-Python (sin compilador C++)
+asyncpg==0.30.0                # Driver PostgreSQL async
 greenlet>=3.0.0                # Requerido por SQLAlchemy async en Windows
 alembic==1.14.0                # Migraciones de esquema
 

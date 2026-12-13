@@ -15,7 +15,7 @@ Mapeamos el content_type_id al nombre del modelo para mantener compatibilidad.
 from datetime import datetime
 from sqlalchemy import (
     BigInteger, Boolean, DateTime, ForeignKey,
-    Integer, String, Text, func,
+    Integer, String, Text, UniqueConstraint, func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -135,3 +135,15 @@ class AuthGroup(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False, unique=True)
+
+
+class AuthUserGroup(Base):
+    """Tabla intermedia auth_user_groups (user_id, group_id)."""
+    __tablename__ = "auth_user_groups"
+    __table_args__ = (
+        UniqueConstraint("user_id", "group_id", name="uq_auth_user_groups_user_group"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(Integer, ForeignKey("auth_user.id"), nullable=False)
+    group_id: Mapped[int] = mapped_column(Integer, ForeignKey("auth_group.id"), nullable=False)

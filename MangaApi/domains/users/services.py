@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from fastapi import HTTPException, status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import select, and_, or_, text
+from sqlalchemy import select, and_, or_
 
 from core.security import pwd_context, create_access_token, create_refresh_token, _decode_token
-from domains.dac.models import AccessGrant, DacPermission
+from domains.dac.models import AccessGrant, AuthGroup, DacPermission
 from . import repository as repo
 
 
@@ -79,11 +79,12 @@ class AuthService:
     async def get_user_permissions(self, user_id: int) -> tuple[list[str], list[str]]:
         groups = await repo.get_user_groups(self.db, user_id)
 
-        group_ids_result = await self.db.execute(
-            text("SELECT id FROM auth_group WHERE name IN :names"),
-            {"names": tuple(groups) if groups else ("__none__",)}
-        )
-        group_ids = [r[0] for r in group_ids_result.fetchall()]
+        group_ids: list[int] = []
+        if groups:
+            group_ids_result = await self.db.execute(
+                select(AuthGroup.id).where(AuthGroup.name.in_(groups))
+            )
+            group_ids = list(group_ids_result.scalars().all())
 
         grants_q = await self.db.execute(
             select(DacPermission.codename)

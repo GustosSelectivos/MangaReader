@@ -28,18 +28,18 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     ENVIRONMENT: Literal["development", "staging", "production"] = "development"
 
-    # ── Base de Datos MySQL ───────────────────────────────────────────────────
+    # ── Base de Datos PostgreSQL ──────────────────────────────────────────────
     DATABASE: str                         # Nombre de la BD (ex: DB_NAME en .env de Django)
     USER: str                             # Usuario BD
     PASSWORD_DB: str                      # Password BD
     HOST: str                             # Host BD
-    PORT: int = 3306
+    PORT: int = 5432
 
     @property
     def database_url(self) -> str:
-        """URL async para aiomysql + SQLAlchemy 2.0 (pure Python, sin compilador C++)."""
+        """URL async para asyncpg + SQLAlchemy 2.0."""
         return (
-            f"mysql+aiomysql://{self.USER}:{self.PASSWORD_DB}"
+            f"postgresql+asyncpg://{self.USER}:{self.PASSWORD_DB}"
             f"@{self.HOST}:{self.PORT}/{self.DATABASE}"
         )
 

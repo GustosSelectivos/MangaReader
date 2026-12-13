@@ -76,7 +76,10 @@ async def add_user_to_profile(
     db: AsyncSession = Depends(get_db),
 ):
     await db.execute(
-        text("INSERT IGNORE INTO auth_user_groups (user_id, group_id) VALUES (:uid, :gid)"),
+        text(
+            "INSERT INTO auth_user_groups (user_id, group_id) "
+            "VALUES (:uid, :gid) ON CONFLICT DO NOTHING"
+        ),
         {"uid": data.user_id, "gid": group_id},
     )
     return {"detail": "user added"}

@@ -59,13 +59,15 @@ async def lifespan(app: FastAPI):
     """
     logger.info("🚀 Iniciando MangaApiV2...")
 
-    # Verificar conexión a BD
-    from core.database import engine
+    # Verificar conexión a BD y crear tablas faltantes
+    from core.database import Base, engine
     from sqlalchemy import text
     try:
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
-        logger.info("✅ Conexión a BD verificada.")
+        async with engine.begin() as conn:
+            # ponytail: advisory lock prevents create_all race across uvicorn --workers 4
+            await conn.execute(text("SELECT pg_advisory_xact_lock(918273645)"))
+            await conn.run_sync(Base.metadata.create_all)
+        logger.info("✅ Conexión a BD verificada y tablas listas.")
     except Exception as exc:
         logger.error("❌ No se pudo conectar a la BD: %s", exc)
         raise  # Fallo rápido: no arrancar sin BD
