@@ -130,11 +130,11 @@
 
         <div v-else class="cards-grid">
           <MangaCard
-            v-for="(m, i) in mangas"
+            v-for="(m, i) in visibleMangas"
             :key="m.id"
             :item="m"
             :index="i"
-            :showEroticLabel="isAuthenticated"
+            :showEroticLabel="canViewNsfw"
           />
         </div>
 
@@ -155,9 +155,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/features/Auth/stores/authStore'
 import MangaCard from '@/features/Catalog/components/MangaCard.vue'
 import { listMangas } from '@/services/mangaService'
+import { isErotic } from '@/utils/mangaFormatters'
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 const auth = useAuthStore()
+const canViewNsfw = computed(() => auth.isAuthenticated && auth.showNsfw)
+const visibleMangas = computed(() => canViewNsfw.value ? mangas.value : mangas.value.filter(m => !isErotic(m)))
 const isAuthenticated = computed(() => auth.isAuthenticated)
 
 // ── Router ────────────────────────────────────────────────────────────────────

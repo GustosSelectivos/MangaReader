@@ -8,7 +8,13 @@ const user = ref(JSON.parse(localStorage.getItem('auth_user') || 'null'))
 const permissions = ref(JSON.parse(localStorage.getItem('auth_permissions') || '[]'))
 const loading = ref(false)
 const error = ref(null)
+const showNsfw = ref(localStorage.getItem('show_nsfw') === 'true')
 let sessionVerified = false
+
+function toggleNsfw() {
+  showNsfw.value = !showNsfw.value
+  localStorage.setItem('show_nsfw', String(showNsfw.value))
+}
 
 const isAuthenticated = computed(() => !!token.value)
 
@@ -91,7 +97,7 @@ function persist() {
 }
 
 // reactive() unwraps refs for all consumers (LoginView, NavBar, HomeView)
-const store = reactive({ token, user, permissions, loading, error, isAuthenticated, login, logout, verifySession })
+const store = reactive({ token, user, permissions, loading, error, isAuthenticated, showNsfw, toggleNsfw, login, logout, verifySession })
 
 export function useAuthStore() {
   return store

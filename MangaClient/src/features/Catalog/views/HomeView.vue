@@ -27,9 +27,9 @@ const demografiaIds = ref({ shonen: null, seinen: null, erotico: null })
 const demografiasMap = new Map()
 let demografiasLoaded = false
 
-// --- Auth state para control de acceso ---
+// --- Auth & +18 state para control de acceso ---
 const auth = useAuthStore()
-const isAuthenticated = computed(() => auth.isAuthenticated)
+const isAuthenticated = computed(() => auth.isAuthenticated && auth.showNsfw)
 
 const queryClient = useQueryClient()
 
@@ -266,6 +266,10 @@ function loadTrendingFiltered() {
   displayedTrending.value = baseAll
 }
 
+const filteredPopulars = computed(() =>
+  isAuthenticated.value ? populars.value : populars.value.filter(i => !isErotic(i))
+)
+
 const filteredMostViewed = computed(() => {
   if (isAuthenticated.value) return mostViewed.value
   return mostViewed.value.filter(i => !isErotic(i))
@@ -364,18 +368,18 @@ function getFilteredByTab(tab) {
               <div class="tab-content" id="pills-tabContent" :key="popularTab">
                 <div v-show="popularTab === 'all'" class="tab-pane" id="pills-populars" role="tabpanel" aria-labelledby="pills-tab">
                   <div class="cards-grid">
-                    <MangaCard v-for="(item, index) in populars.filter(i => i.erotic !== true)" :key="item.id" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
+                    <MangaCard v-for="(item, index) in filteredPopulars" :key="item.id" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
                   </div>
 
                   <!-- Recommendation block moved up below popular cards -->
-                  <div class="recommendation-block mt-4" v-if="populars.length">
+                  <div class="recommendation-block mt-4" v-if="filteredPopulars.length">
                     <h3 class="mb-3 h5">Hoy recomendamos...</h3>
                     <div class="recommendation-inner">
                       <div class="rec-cover">
-                        <a target="_blank" href="#"><img class="img-fluid" :src="populars[0] ? toCdnUrl(populars[0].displayCover || populars[0].cover, { w: 400, q: 80 }) : ''" :alt="populars[0]?.title || 'cover'" loading="eager" fetchpriority="high" /></a>
+                        <a target="_blank" href="#"><img class="img-fluid" :src="filteredPopulars[0] ? toCdnUrl(filteredPopulars[0].displayCover || filteredPopulars[0].cover, { w: 400, q: 80 }) : ''" :alt="filteredPopulars[0]?.title || 'cover'" loading="eager" fetchpriority="high" /></a>
                       </div>
                       <div class="rec-info">
-                        <h4 class="text-truncate mb-2">{{ populars[0] ? populars[0].title : '' }}</h4>
+                        <h4 class="text-truncate mb-2">{{ filteredPopulars[0] ? filteredPopulars[0].title : '' }}</h4>
                         <p class="m-0 small">Resumen corto de la recomendación.</p>
                       </div>
                     </div>
@@ -392,13 +396,13 @@ function getFilteredByTab(tab) {
                 <div v-show="popularTab === 'shonen'" class="tab-pane" id="pills-populars-shonen" role="tabpanel" aria-labelledby="pills-tab">
                   <div class="cards-grid">
                     <!-- Usar displayedTrending para evitar que cargas tardías reemplacen el filtro -->
-                    <MangaCard v-for="(item, index) in displayedTrending.filter(i => i.erotic !== true)" :key="`sh-${item.id}`" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
+                    <MangaCard v-for="(item, index) in (isAuthenticated ? displayedTrending : displayedTrending.filter(i => !isErotic(i)))" :key="`sh-${item.id}`" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
                   </div>
                 </div>
                 <div v-show="popularTab === 'seinen'" class="tab-pane" id="pills-populars-seinen" role="tabpanel" aria-labelledby="pills-tab">
                   <div class="cards-grid">
                     <!-- Usar displayedTrending para evitar que cargas tardías reemplacen el filtro -->
-                    <MangaCard v-for="(item, index) in displayedTrending.filter(i => i.erotic !== true)" :key="`se-${item.id}`" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
+                    <MangaCard v-for="(item, index) in (isAuthenticated ? displayedTrending : displayedTrending.filter(i => !isErotic(i)))" :key="`se-${item.id}`" :item="item" :index="index" :showEroticLabel="isAuthenticated" />
                   </div>
                 </div>
                 <div v-if="isAuthenticated" v-show="popularTab === 'erotico'" class="tab-pane" id="pills-populars-erotico" role="tabpanel" aria-labelledby="pills-tab">

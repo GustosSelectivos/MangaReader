@@ -83,6 +83,15 @@ function submitSearch(e) {
         <template v-else><!-- reader route: no extra navbar controls --></template>
 
         <div class="actions desktop-only">
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="auth.showNsfw ? 'btn-danger' : 'btn-outline-secondary'"
+            @click="auth.toggleNsfw()"
+            title="Mostrar u ocultar contenido +18"
+          >
+            {{ auth.showNsfw ? '+18: ON' : '+18: OFF' }}
+          </button>
           <div class="theme-toggle">
             <label class="switch" :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
               <input type="checkbox" v-model="isDark">
@@ -121,6 +130,17 @@ function submitSearch(e) {
             @keyup.enter="(e) => { submitSearch(e); toggleMenu() }"
           >
         </form>
+        <div class="mobile-theme d-flex align-items-center justify-content-between">
+          <span>Contenido +18</span>
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="auth.showNsfw ? 'btn-danger' : 'btn-outline-secondary'"
+            @click="auth.toggleNsfw()"
+          >
+            {{ auth.showNsfw ? '+18: ON' : '+18: OFF' }}
+          </button>
+        </div>
         <div class="mobile-theme d-flex align-items-center justify-content-between">
           <span>Tema</span>
           <label class="switch" :title="isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
