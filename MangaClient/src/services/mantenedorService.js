@@ -1,7 +1,13 @@
 import api from './api'
 
+function safeParams(params = {}) {
+  const out = { ...params }
+  if (out.page_size && Number(out.page_size) > 100) out.page_size = 100
+  return out
+}
+
 export async function listDemografias(params = {}) {
-  const r = await api.get('catalog/demografias', { params })
+  const r = await api.get('catalog/demografias', { params: safeParams(params) })
   return Array.isArray(r.data) ? r.data : (r.data?.results || [])
 }
 
@@ -11,17 +17,17 @@ export async function getDemografia(id) {
 }
 
 export async function listAutores(params = {}) {
-  const r = await api.get('catalog/autores', { params })
+  const r = await api.get('catalog/autores', { params: safeParams(params) })
   return Array.isArray(r.data) ? r.data : (r.data?.results || [])
 }
 
 export async function listTags(params = {}) {
-  const r = await api.get('catalog/tags', { params })
+  const r = await api.get('catalog/tags', { params: safeParams(params) })
   return Array.isArray(r.data) ? r.data : (r.data?.results || [])
 }
 
 export async function listEstados(params = {}) {
-  const r = await api.get('catalog/estados', { params })
+  const r = await api.get('catalog/estados', { params: safeParams(params) })
   return Array.isArray(r.data) ? r.data : (r.data?.results || [])
 }
 

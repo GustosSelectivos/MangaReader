@@ -35,18 +35,20 @@ api.interceptors.response.use(
       console.warn('[FastAPI Validation Error]:', error.response.data?.detail)
     }
 
-    // Reintentar una vez sin Authorization si 401 en GET (Mantenido de la V1)
-    if (status === 401 && config && !config.__retried401 && String(config.method).toLowerCase() === 'get') {
-      config.__retried401 = true
-      try { delete config.headers?.Authorization } catch { }
-      
+    // Si el token expiró o es inválido (excepto en login), cerrar sesión y redirigir a acceso restringido
+    const reqUrl = String(config.url || '')
+    if (status === 401 && !reqUrl.includes('auth/token')) {
       import('@/features/Auth/stores/authStore').then(({ useAuthStore }) => {
-        try { useAuthStore().logout() } catch { localStorage.removeItem('auth_token') }
+        try { useAuthStore().logout(false) } catch { localStorage.removeItem('auth_token') }
       }).catch(() => {
         localStorage.removeItem('auth_token')
       })
-
-      return api.request(config)
+      import('@/router').then(({ default: router }) => {
+        const cur = router.currentRoute.value
+        if (cur?.name !== 'login') {
+          router.replace({ name: 'login', query: cur?.fullPath ? { redirect: cur.fullPath } : {} })
+        }
+      }).catch(() => {})
     }
     return Promise.reject(error)
   }

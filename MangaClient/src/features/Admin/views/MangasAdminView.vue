@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 import api from '@/services/api'
+import cache from '@/services/cache'
 import { listEstados, listDemografias, listAutores, listTags } from '@/services/mantenedorService'
 import { listMangasBasic, listAltTitulos, listCovers, listAutoresRel, listTagsRel } from '@/services/mangaAdminService'
 
@@ -136,10 +137,10 @@ const rolOptions = [
 async function loadCatalogs() {
   try {
     const [estadosRes, demosRes, autoresRes, tagsRes] = await Promise.all([
-      listEstados({ page_size: 1000 }),
-      listDemografias({ page_size: 1000 }),
-      listAutores({ page_size: 1000 }),
-      listTags({ page_size: 1000 })
+      listEstados({ page_size: 100 }),
+      listDemografias({ page_size: 100 }),
+      listAutores({ page_size: 100 }),
+      listTags({ page_size: 100 })
     ])
     estados.value = estadosRes || []
     demografias.value = demosRes || []
@@ -157,64 +158,62 @@ async function fetchMangas() {
   loading.value = true
   error.value = ''
   try {
-    const list = await listMangasBasic({ page_size: 200 })
+    const list = await listMangasBasic({ page_size: 100, ordering: '-vistas' })
     mangas.value = list
     // Top 20 más visitados por defecto (ordenar por "vistas")
     const sorted = [...list].sort((a, b) => Number(b.vistas || 0) - Number(a.vistas || 0))
     if ((searchListQuery.value || '').trim()) {
       // Mantener filtro activo si existe
-      searchInList()
+      await searchInList()
     } else {
       mangasFiltered.value = sorted.slice(0, 20)
     }
   } catch (e) {
-    try {
-      const r2 = await api.get('mangas/', { params: { page_size: 200 } })
-      const list2 = Array.isArray(r2.data) ? r2.data : (r2.data?.results || [])
-      mangas.value = list2
-      const sorted2 = [...list2].sort((a, b) => Number(b.vistas || 0) - Number(a.vistas || 0))
-      if ((searchListQuery.value || '').trim()) {
-        searchInList()
-      } else {
-        mangasFiltered.value = sorted2.slice(0, 20)
-      }
-    } catch (e2) {
-      error.value = e2.message || e.message || 'Error cargando mangas'
-    }
+    error.value = e.message || 'Error cargando mangas'
   } finally {
     loading.value = false
   }
 }
 
-function searchInList() {
-  const q = (searchListQuery.value || '').toLowerCase().trim()
+async function searchInList() {
+  const q = (searchListQuery.value || '').trim()
   if (!q) {
     const sorted = [...mangas.value].sort((a, b) => Number(b.vistas || 0) - Number(a.vistas || 0))
     mangasFiltered.value = sorted.slice(0, 20)
     return
   }
+  const remote = await listMangasBasic({ search: q, page_size: 50 })
+  if (remote.length) {
+    mangasFiltered.value = remote.slice(0, 20)
+    return
+  }
+  const ql = q.toLowerCase()
   const filtered = mangas.value.filter(m => {
     const t = (m.titulo || m.title || '').toLowerCase()
     const c = (m.codigo || '').toLowerCase()
-    return t.includes(q) || c.includes(q)
+    return t.includes(ql) || c.includes(ql)
   })
   mangasFiltered.value = filtered.slice(0, 20)
 }
 
 async function toggleErotico(m) {
-  const desired = !m.erotico && !m.erotic ? true : !m.erotico
+  const desired = !(m.erotico || m.erotic)
+  const formData = new FormData()
+  formData.append('erotico', String(desired))
   try {
-    await api.patch(`manga/mangas/${m.id}/`, { erotico: desired })
+    await api.patch(`mangas/${m.id}`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
     m.erotico = desired
     m.erotic = desired
-  } catch (e) {
-    try {
-      await api.patch(`mangas/${m.id}/`, { erotico: desired })
-      m.erotico = desired
-      m.erotic = desired
-    } catch (e2) {
-      error.value = e2.message || e.message || 'Error actualizando erotico'
+    const inList = mangas.value.find(x => x.id === m.id)
+    if (inList) {
+      inList.erotico = desired
+      inList.erotic = desired
     }
+    cache.clear()
+  } catch (e) {
+    error.value = e?.response?.data?.detail || e.message || 'Error actualizando erótico'
   }
 }
 

@@ -2,7 +2,11 @@ import api from './api'
 
 export async function listMangasBasic(params = {}) {
   try {
-    const r = await api.get('mangas', { params })
+    const safeParams = { ...params }
+    if (safeParams.page_size && Number(safeParams.page_size) > 100) {
+      safeParams.page_size = 100
+    }
+    const r = await api.get('mangas', { params: safeParams })
     return Array.isArray(r.data) ? r.data : (r.data?.results || [])
   } catch {
     return []

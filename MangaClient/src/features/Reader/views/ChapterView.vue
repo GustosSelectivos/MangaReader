@@ -26,6 +26,7 @@ import { useRouter } from 'vue-router'
 import { getChapter, listChapters } from '@/services/chapterService'
 import { getManga, incrementMangaView } from '@/services/mangaService'
 import { useMangaUI } from '@/composables/useMangaUI'
+import { useTrackingStore } from '@/features/Tracking/stores/trackingStore'
 
 const props = defineProps({
   chapterId: { type: [String, Number], required: true }
@@ -33,6 +34,7 @@ const props = defineProps({
 
 const router = useRouter()
 const { originLabel } = useMangaUI()
+const tracking = useTrackingStore()
 const pages = ref([])
 const chapter = ref(null)
 const mangaTitle = ref('')
@@ -74,7 +76,10 @@ async function load() {
       if (mid) {
         try {
           const m = await getManga(mid)
-          if (m) mangaOrigin.value = originLabel(m)
+          if (m) {
+            mangaOrigin.value = originLabel(m)
+            tracking.syncReadingProgress(m, data.capitulo_numero ?? data.number ?? 0, data.id)
+          }
         } catch (e) {}
         await incrementMangaView(mid)
         chaptersList.value = await fetchChapterList({ manga: mid, page_size: 1000 })

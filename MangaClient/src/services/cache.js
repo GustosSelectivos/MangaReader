@@ -39,4 +39,14 @@ function keyFrom(ep, params = {}) {
   return `api:${ep}?${JSON.stringify(ordered)}`
 }
 
-export default { get, set, keyFrom }
+function clear() {
+  mem.clear()
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('api:')) localStorage.removeItem(k)
+    }
+  } catch {}
+}
+
+export default { get, set, keyFrom, clear }

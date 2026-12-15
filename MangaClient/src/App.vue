@@ -2,11 +2,14 @@
 import { RouterView } from 'vue-router';
 import '@/assets/zonatmo.css';
 import NavBar from './core/components/NavBar.vue';
+import { useAuthStore } from '@/features/Auth/stores/authStore';
+
+const auth = useAuthStore();
 </script>
 
 <template>  
   <div class="app-root">
-    <NavBar />
+    <NavBar v-if="auth.isAuthenticated" />
 
     <main role="main" class="container-fluid">
       <RouterView v-slot="{ Component }">

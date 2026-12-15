@@ -8,8 +8,36 @@ const user = ref(JSON.parse(localStorage.getItem('auth_user') || 'null'))
 const permissions = ref(JSON.parse(localStorage.getItem('auth_permissions') || '[]'))
 const loading = ref(false)
 const error = ref(null)
+let sessionVerified = false
 
 const isAuthenticated = computed(() => !!token.value)
+
+async function verifySession(force = false) {
+  if (!token.value) return false
+  if (sessionVerified && !force) return true
+  try {
+    const { data } = await api.get('auth/me')
+    if (!data?.authenticated) {
+      logout(false)
+      return false
+    }
+    user.value = {
+      id: data.id,
+      username: data.username,
+      email: data.email,
+      is_staff: data.is_staff,
+      is_superuser: data.is_superuser,
+      groups: data.groups || [],
+      profile: data.profile,
+    }
+    persist()
+    sessionVerified = true
+    return true
+  } catch {
+    logout(false)
+    return false
+  }
+}
 
 async function login(username, password) {
   loading.value = true
@@ -24,6 +52,7 @@ async function login(username, password) {
     user.value = { username, ...('user' in (data || {}) ? data.user : {}) }
     persist()
     try { api.defaults.headers.common['Authorization'] = `Bearer ${token.value}` } catch {}
+    await verifySession(true)
     try {
       const rPerm = await api.get('auth/permissions')
       permissions.value = rPerm?.data?.permissions || []
@@ -41,7 +70,11 @@ async function login(username, password) {
   }
 }
 
-function logout() {
+function logout(notifyServer = true) {
+  if (notifyServer && token.value) {
+    api.post('auth/logout').catch(() => {})
+  }
+  sessionVerified = false
   token.value = ''
   user.value = null
   permissions.value = []
@@ -58,7 +91,7 @@ function persist() {
 }
 
 // reactive() unwraps refs for all consumers (LoginView, NavBar, HomeView)
-const store = reactive({ token, user, permissions, loading, error, isAuthenticated, login, logout })
+const store = reactive({ token, user, permissions, loading, error, isAuthenticated, login, logout, verifySession })
 
 export function useAuthStore() {
   return store

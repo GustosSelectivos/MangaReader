@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/features/Auth/stores/authStore'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -12,6 +13,11 @@ const router = createRouter({
       path: '/library',
       name: 'library',
       component: () => import('@/features/Catalog/views/LibraryView.vue'),
+    },
+    {
+      path: '/tracking',
+      name: 'tracking',
+      component: () => import('@/features/Tracking/views/TrackingView.vue'),
     },
     {
       path: '/reader/:slug',
@@ -29,6 +35,7 @@ const router = createRouter({
     {
       path: '/login',
       name: 'login',
+      meta: { public: true },
       component: () => import('@/features/Auth/views/LoginView.vue'),
     },
     {
@@ -88,15 +95,18 @@ const router = createRouter({
   ],
 })
 
-// Simple guard using localStorage token (avoids pinia timing issues)
-router.beforeEach((to, from, next) => {
-  if (to.meta.requiresAuth) {
-    const token = localStorage.getItem('auth_token')
-    if (!token) {
-      return next({ name: 'login', query: { redirect: to.fullPath } })
-    }
+// Guard global obligatorio: acceso solo con sesión válida (plataforma privada por invitación)
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  const hasToken = !!auth.token
+  const isValid = hasToken ? await auth.verifySession() : false
+
+  if (!to.meta.public && !isValid) {
+    return { name: 'login', query: to.fullPath && to.fullPath !== '/' ? { redirect: to.fullPath } : {} }
   }
-  next()
+  if (to.name === 'login' && isValid) {
+    return String(to.query.redirect || '/')
+  }
 })
 
 export default router

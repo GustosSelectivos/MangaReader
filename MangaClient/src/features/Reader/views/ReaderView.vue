@@ -35,10 +35,31 @@
                 <span class="chip" v-for="s in synonyms" :key="s">{{ s }}</span>
               </div>
             </div>
+
+            <!-- Integración con Seguimiento Personal -->
+            <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+              <template v-if="trackedEntry">
+                <select
+                  class="form-select form-select-sm w-auto"
+                  :value="trackedEntry.status"
+                  @change="updateTrackedStatus($event.target.value)"
+                  aria-label="Estado en mi seguimiento"
+                >
+                  <option v-for="st in TRACKING_STATUSES" :key="st.id" :value="st.id">{{ st.label }}</option>
+                </select>
+                <span class="badge bg-secondary">Cap. {{ trackedEntry.chapter || 0 }}</span>
+                <button class="btn btn-sm btn-outline-primary" @click="trackingModalOpen = true">Editar en seguimiento</button>
+              </template>
+              <button v-else class="btn btn-sm btn-primary" @click="addToTracking">
+                + Añadir a mi seguimiento
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </header>
+
+    <TrackingModal :open="trackingModalOpen" :entry="trackedEntry" @close="trackingModalOpen = false" />
 
     <main class="container-fluid element-body mt-3">
       <div class="container p-0 p-sm-2">
@@ -107,6 +128,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { toCdnUrl } from '@/utils/cdn'
 import { listChapters } from '@/services/chapterService'
 import { getManga } from '@/services/mangaService'
+import { TRACKING_STATUSES, useTrackingStore } from '@/features/Tracking/stores/trackingStore'
+import TrackingModal from '@/features/Tracking/components/TrackingModal.vue'
 
 const props = defineProps({
   mangaId: { type: [String, Number], required: false },
@@ -134,6 +157,31 @@ const loading = ref(true)
 const error = ref(null)
 const showAllChapters = ref(false)
 const orderAsc = ref(false)
+const mangaObj = ref(null)
+const trackingModalOpen = ref(false)
+const tracking = useTrackingStore()
+
+const trackedEntry = computed(() =>
+  tracking.findByMangaApi(mangaObj.value?.id ?? mangaIdVal.value, mangaObj.value?.slug ?? String(mangaIdVal.value || ''))
+)
+
+function addToTracking() {
+  tracking.upsertEntry({
+    title: mangaTitle.value,
+    type: bookType.value.toLowerCase(),
+    status: 'reading',
+    chapter: 0,
+    totalChapters: chapters.value.length || null,
+    coverUrl: cover.value,
+    mangaId: mangaObj.value?.id ?? mangaIdVal.value,
+    mangaSlug: mangaObj.value?.slug ?? String(mangaIdVal.value || ''),
+  })
+}
+
+function updateTrackedStatus(status) {
+  if (!trackedEntry.value) return
+  tracking.upsertEntry({ ...trackedEntry.value, status })
+}
 
 async function load() {
   loading.value = true
@@ -145,6 +193,7 @@ async function load() {
     ])
 
     if (mData) {
+      mangaObj.value = mData
       mangaTitle.value = mData.titulo || mData.title || mangaTitle.value
       cover.value = mData.cover_url || mData.cover || mData.url_imagen || ''
       description.value = mData.sinopsis || mData.description || ''

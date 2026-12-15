@@ -38,6 +38,12 @@ onMounted(() => {
   applyTheme();
 });
 
+function handleLogout() {
+  auth.logout()
+  isMenuOpen.value = false
+  router.replace({ name: 'login' })
+}
+
 function submitSearch(e) {
   e.preventDefault();
   const q = query.value.trim();
@@ -57,8 +63,11 @@ function submitSearch(e) {
 
         <!-- Desktop controls -->
         <template v-if="!isReaderRoute">
-          <RouterLink to="/library" class="btn btn-secondary biblioteca-btn desktop-only" title="Biblioteca">
+          <RouterLink to="/library" class="btn btn-secondary biblioteca-btn desktop-only" title="Biblioteca de lectura">
             Biblioteca
+          </RouterLink>
+          <RouterLink to="/tracking" class="btn btn-outline-primary biblioteca-btn desktop-only" title="Seguimiento personal">
+            Seguimiento
           </RouterLink>
           <form class="search desktop-only" @submit="submitSearch">
             <input
@@ -86,8 +95,8 @@ function submitSearch(e) {
           </template>
           <template v-else>
             <div class="dev-links">
-              <RouterLink class="btn btn-outline-success" to="/admin">Panel Admin</RouterLink>
-              <button class="btn btn-danger" @click="auth.logout()">Salir</button>
+              <RouterLink v-if="auth.user?.is_staff || auth.user?.is_superuser" class="btn btn-outline-success" to="/admin">Panel Admin</RouterLink>
+              <button class="btn btn-danger" @click="handleLogout">Salir</button>
             </div>
           </template>
         </div>
@@ -100,7 +109,8 @@ function submitSearch(e) {
 
       <!-- Mobile dropdown menu -->
       <div v-if="isMenuOpen && !isReaderRoute" class="mobile-menu">
-        <RouterLink to="/library" class="btn btn-secondary w-100" @click="toggleMenu">Biblioteca</RouterLink>
+        <RouterLink to="/library" class="btn btn-secondary w-100 mb-2" @click="toggleMenu">Biblioteca</RouterLink>
+        <RouterLink to="/tracking" class="btn btn-outline-primary w-100" @click="toggleMenu">Seguimiento</RouterLink>
         <form class="mobile-search" @submit="(e) => { submitSearch(e); toggleMenu() }">
           <input
             v-model="query"
@@ -123,9 +133,9 @@ function submitSearch(e) {
         </template>
         <template v-else>
           <div class="v-stack gap-2 mt-2">
-            <RouterLink to="/admin" class="btn btn-outline-success w-100" @click="toggleMenu">Panel Admin</RouterLink>
+            <RouterLink v-if="auth.user?.is_staff || auth.user?.is_superuser" to="/admin" class="btn btn-outline-success w-100" @click="toggleMenu">Panel Admin</RouterLink>
 
-            <button class="btn btn-danger w-100" @click="auth.logout(); toggleMenu()">Salir</button>
+            <button class="btn btn-danger w-100" @click="handleLogout">Salir</button>
           </div>
         </template>
       </div>

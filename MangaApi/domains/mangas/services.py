@@ -103,7 +103,11 @@ class MangaService:
             "erotico": data.get("erotico", False),
         }
         mapped["slug"] = await self.generate_unique_slug(data["titulo"])
-        return await self.repo.create_manga(mapped)
+        created = await self.repo.create_manga(mapped)
+        MangaService._list_cache.clear()
+        MangaService._home_cache.clear()
+        MangaService._home_cache_time = 0
+        return created
 
     async def update_manga(self, manga_id: int, data: dict) -> Manga | None:
         mapped: dict = {}
@@ -116,7 +120,12 @@ class MangaService:
         if "titulo" in mapped:
             mapped["slug"] = await self.generate_unique_slug(mapped["titulo"], exclude_id=manga_id)
 
-        return await self.repo.update_manga(manga_id, mapped)
+        updated = await self.repo.update_manga(manga_id, mapped)
+        if updated:
+            MangaService._list_cache.clear()
+            MangaService._home_cache.clear()
+            MangaService._home_cache_time = 0
+        return updated
 
     async def increment_view_count(self, manga_id: int) -> int | None:
         return await self.repo.increment_view_count(manga_id)
